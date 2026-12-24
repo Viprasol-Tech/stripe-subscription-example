@@ -5,9 +5,12 @@ End-to-end tests for the HTTP endpoints and webhook lifecycle handling.
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
-from stripe_subscription_example import FakeStripe
+from stripe_subscription_example import FakeStripe, SubscriptionStore
+from stripe_subscription_example.models import Subscription
+from stripe_subscription_example.webhooks import WebhookProcessor
 
 from .conftest import post_event, subscription_event
 
@@ -70,6 +73,29 @@ def test_webhook_idempotency(client: TestClient, gateway: FakeStripe) -> None:
     second = post_event(client, gateway, event)
     assert first.json()["result"]["status"] == "ok"
     assert second.json()["result"]["status"] == "duplicate"
+
+
+def test_failed_event_is_applied_when_redelivered() -> None:
+    class FlakyStore(SubscriptionStore):
+        failures = 1
+
+        def upsert(self, subscription: Subscription) -> Subscription:
+            if self.failures:
+                self.failures -= 1
+                raise ConnectionError("database unavailable")
+            return super().upsert(subscription)
+
+    store = FlakyStore()
+    processor = WebhookProcessor(store)
+    event = subscription_event("evt_retry")
+
+    with pytest.raises(ConnectionError):
+        processor.process(event)
+    assert not processor.already_processed("evt_retry")
+
+    assert processor.process(event)["status"] == "ok"
+    assert store.get("sub_1") is not None
+    assert processor.process(event)["status"] == "duplicate"
 
 
 def test_subscription_deleted_marks_canceled(

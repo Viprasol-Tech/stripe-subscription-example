@@ -70,7 +70,13 @@ class WebhookProcessor:
 
         if handler is None:
             return {"status": "ignored", "event_type": event_type}
-        return handler(data_object)
+        try:
+            return handler(data_object)
+        except Exception:
+            # Release the id so Stripe's retry is applied, not seen as a duplicate.
+            with self._lock:
+                self._processed.discard(event_id)
+            raise
 
     def _on_subscription_upsert(self, obj: dict[str, Any]) -> dict[str, Any]:
         subscription = _subscription_from_object(obj)

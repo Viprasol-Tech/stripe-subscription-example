@@ -26,7 +26,7 @@
 - 🧪 **Deterministic `FakeStripe`** — no network, no keys, reproducible ids.
 - 🗃️ **In-memory subscription store** — reflects exactly what the webhooks say.
 - ⚡ **FastAPI + Pydantic** — typed requests, automatic OpenAPI docs.
-- ✅ **24 offline tests** — `TestClient`, zero external calls.
+- ✅ **25 offline tests** — `TestClient`, zero external calls.
 - 🛠️ **Strict tooling** — ruff, mypy `--strict`, pytest, CI matrix.
 - 🐳 **Docker-first** — `docker compose up` and you are running.
 
@@ -77,7 +77,7 @@ app = create_app(gateway=FakeStripe(), store=SubscriptionStore())
 
 - [x] Checkout + Customer Portal endpoints
 - [x] Lifecycle webhooks with signature verification + idempotency
-- [x] Deterministic offline fake + 24 tests
+- [x] Deterministic offline fake + 25 tests
 - [ ] Real `stripe` SDK gateway implementation
 - [ ] Pluggable persistent store (SQLAlchemy)
 - [ ] Proration & plan-change examples
